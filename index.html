@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LonDone</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#FFFDF3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LonDone">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+:root{--yes:#FFA765;--ink:#3A1A3C;--soft:#6F5670;--line:#E8DEDC;--edge:#A893A6;--ground:#FFFDF3}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:500 16px/24px 'Hanken Grotesk',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,p,dl,dd{margin:0}
+a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 32px) 24px calc(env(safe-area-inset-bottom) + 112px)}
+nav{position:fixed;inset:auto 0 0;background:var(--ground);border-top:1px solid var(--line);padding:6px 24px calc(env(safe-area-inset-bottom) + 6px)}
+nav div{max-width:432px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;text-align:center}
+nav a{line-height:48px;text-decoration:none;color:var(--soft)}
+nav a[aria-current]{color:var(--ink);font-weight:700}
+.big{font-size:40px;line-height:44px;font-weight:700;letter-spacing:-.03em;text-wrap:balance}
+.name{font-size:48px;line-height:52px;font-weight:700;letter-spacing:-.035em;overflow-wrap:break-word}
+.soft{color:var(--soft);font-weight:400}
+.small{font-size:15px;line-height:21px}
+.pill{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 16px;border-radius:24px;border:1.5px solid var(--edge);background:transparent;font-weight:600;text-decoration:none;text-align:center}
+.pill[aria-pressed=true]{background:var(--yes);border-color:var(--yes)}
+.pill.no[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.solid{background:var(--ink);border-color:var(--ink);color:var(--ground);min-height:56px;border-radius:28px;font-size:18px;font-weight:700}
+.solid[aria-pressed=true]{color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:flex;align-items:center;gap:16px;padding:18px 0;border-top:1px solid var(--line)}
+.pick>div:first-child{flex:1;min-width:0}
+.pick>div:last-child{width:92px;text-align:center}
+.pick a{font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.01em}
+.pick .pill{min-height:44px;padding:0}
+.who{font-size:13px;line-height:18px;min-height:18px;margin-top:6px;color:var(--soft);font-weight:400}
+.rule{border-top:1px solid var(--line);margin-top:26px;padding-top:18px}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:18px 24px;margin-top:26px}
+dt{font-size:15px;line-height:20px;color:var(--soft);font-weight:400}
+dd{font-size:22px;line-height:30px;font-weight:600}
+.wide{grid-column:1/-1}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none;margin-left:-4px;padding-right:12px}
+.people{display:flex;justify-content:space-between;margin:0 -8px;flex-wrap:wrap}
+.people button{height:44px;padding:0 9px;border:0;border-radius:22px;background:transparent;color:var(--soft);font-size:15px;font-weight:600;white-space:nowrap}
+.people button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
+.count{display:flex;align-items:baseline;gap:10px;margin-top:18px}
+.count b{font-size:88px;line-height:84px;letter-spacing:-.05em;margin-left:-5px}
+.count span{font-size:24px;font-weight:500;color:var(--soft)}
+.dots{display:grid;grid-template-columns:repeat(13,1fr);gap:8px;margin-top:16px}
+.dots i{aspect-ratio:1;border-radius:50%;border:1.5px solid #CDBFCB}
+.dots i.y{background:var(--yes);border-color:var(--yes)}
+.tabs{display:flex;gap:24px;margin-top:18px;border-bottom:1px solid var(--line)}
+.tabs button{height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--soft);font-weight:600}
+.tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.row a{flex:1;min-width:0;padding:16px 0;font-size:18px;text-decoration:none}
+.tick{flex:none;width:56px;height:56px;margin-right:-14px;border:0;background:transparent;display:grid;place-items:center;padding:0}
+.tick span{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--edge);display:grid;place-items:center}
+.tick[aria-pressed=true] span{background:var(--yes);border-color:var(--yes)}
+.tick:not([aria-pressed=true]) svg{display:none}
+.tick:disabled{cursor:default;color:inherit}
+label{display:block;font-weight:600;margin:24px 0 8px}
+input{width:100%;height:52px;padding:0 16px;border:1.5px solid var(--edge);border-radius:14px;background:#fff;font-size:18px}
+.names{display:grid;gap:10px;margin-top:24px}
+.err{margin-top:14px;font-weight:600}
+#note{position:fixed;inset:auto 16px calc(env(safe-area-inset-bottom) + 76px);max-width:448px;margin:0 auto;background:var(--ink);color:var(--ground);border-radius:14px;padding:12px 16px;font-size:15px;line-height:21px}
+#note:empty{display:none}
+.foot{margin-top:32px;font-size:14px;line-height:20px;color:var(--soft);font-weight:400}
+.foot button{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
+</style>
+</head>
+<body>
+<main id="app"><p class="soft">Loading…</p></main>
+<nav id="nav" aria-label="Main" hidden><div><a href="#saturday">Saturday</a><a href="#londone">LonDone</a></div></nav>
+<div id="note" role="status"></div>
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+var API = (window.LONDONE_API || '').trim();
+var $ = function (id) { return document.getElementById(id); };
+var store = {
+  get: function (k) { try { return JSON.parse(localStorage.getItem('londone.' + k)); } catch (e) { return null; } },
+  set: function (k, v) { try { if (v === null) localStorage.removeItem('londone.' + k); else localStorage.setItem('londone.' + k, JSON.stringify(v)); } catch (e) {} }
+};
+var me = store.get('me'), S = store.get('state'), ops = me ? store.get('ops') || [] : [];
+var ui = { who: null, show: 'todo', touched: [], step: 'code', code: '', people: [], name: null, err: '', busy: false };
+var chain = Promise.resolve(), flushing = false, noteTimer, lastHash = null, scrolls = {};
+
+/* ---------- Talking to the Sheet ---------- */
+var SAY = {
+  code: 'That group code isn’t right.', name: 'That name isn’t on the list.', pin: 'That PIN isn’t right.',
+  locked: 'Too many wrong PINs. Try again in 15 minutes.', busy: 'The Sheet is busy. Try again.',
+  closed: 'Voting has closed for this week.', changed: 'The picks have just changed. Have another look.',
+  setup: 'The Sheet isn’t set up yet. Run setUp in the script first.', net: 'Can’t reach the Sheet. Check your signal.'
+};
+function say(code) { return SAY[code] || 'Something went wrong. Try again.'; }
+function call(body) {
+  var run = function () {
+    var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, 30000);
+    // Sent as plain text, because Google web apps don't accept other types from a browser.
+    return fetch(API, { method: 'POST', body: JSON.stringify(body), signal: stop.signal })
+      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .catch(function () { throw 'net'; })
+      .then(function (r) { if (!r.ok) throw r.error; return r; })
+      .finally(function () { clearTimeout(t); });
+  };
+  var p = chain.then(run, run);
+  chain = p.catch(function () {});
+  return p;
+}
+function mine(extra) { return Object.assign({ code: me.code, name: me.name, pin: me.pin }, extra); }
+function keep(r) { S = r.state; store.set('state', S); }
+function refresh() {
+  if (!me || !API) return;
+  call(mine({ action: 'state' })).then(function (r) { keep(r); render(); flush(); }, trouble);
+}
+function trouble(code) {
+  if (!me) return;
+  if (code === 'pin' || code === 'code' || code === 'name') { leave(say(code) + ' Please sign in again.'); return; }
+  note(code === 'net' && S ? 'You’re offline, so this may be out of date.' : say(code));
+  render();
+}
+/* Changes show at once and are sent in order. Unsent ticks are kept on the phone. */
+function change(op) {
+  if (op.action === 'tick') ops = ops.filter(function (o) { return o.sent || o.action !== 'tick' || o.event !== op.event; });
+  ops.push(op); saveOps(); render(); flush();
+}
+function saveOps() {
+  store.set('ops', ops.filter(function (o) { return o.action === 'tick'; }).map(function (o) { return { action: 'tick', event: o.event, on: o.on }; }));
+}
+function flush() {
+  if (flushing || !ops.length || !me) return;
+  flushing = true;
+  var op = ops[0]; op.sent = true;
+  var body = mine({ action: op.action, event: op.event, on: op.on, choice: op.choice });
+  call(body).then(function (r) {
+    drop(op); if (me) keep(r); flushing = false; render(); flush();
+  }, function (code) {
+    flushing = false; op.sent = false;
+    var retry = op.action === 'tick' && (code === 'net' || code === 'busy' || code === 'server');
+    if (!retry) drop(op);
+    if (code === 'pin' || code === 'code' || code === 'name') { trouble(code); return; }
+    if (retry) note('Not saved yet. The app will try again when it can.');
+    else { note(op.action === 'vote' && code === 'net' ? 'Your vote wasn’t saved. Try again.' : say(code)); if (code !== 'net') refresh(); }
+    render();
+  });
+}
+function drop(op) { ops = ops.filter(function (o) { return o !== op; }); saveOps(); }
+
+/* The Sheet's version, with your unsent changes on top */
+function view() {
+  var v = JSON.parse(JSON.stringify(S));
+  ops.forEach(function (o) {
+    var d = v.done[me.name], w = v.week;
+    if (o.action === 'tick') { v.done[me.name] = d.filter(function (e) { return e !== o.event; }).concat(o.on ? [o.event] : []); }
+    if (o.action === 'vote') { w.votes = w.votes.filter(function (x) { return x.name !== me.name; }).concat(o.choice ? [{ name: me.name, choice: o.choice }] : []); }
+    if (o.action === 'check') { w.checks = w.checks.filter(function (x) { return x.event !== o.event; }).concat(o.on ? [{ event: o.event, name: me.name, when: 'just now' }] : []); }
+  });
+  return v;
+}
+
+/* ---------- Words ---------- */
+var NUM = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function you(n, first) { return n === me.name ? (first ? 'You' : 'you') : n; }
+function list(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+function day(iso) { var d = iso.split('-'); return +d[2] + ' ' + ['January','February','March','April','May','June','July','August','September','October','November','December'][d[1] - 1]; }
+function had(v, e) { return v.people.filter(function (p) { return (v.done[p] || []).indexOf(e) >= 0; }); }
+function fresh(v, e) {
+  var h = had(v, e), n = v.people.length - h.length;
+  if (!h.length) return 'New to all ' + NUM[n];
+  if (!n) return 'You’ve all done it';
+  return 'New to ' + NUM[n] + (h.indexOf(me.name) >= 0 ? ', but you’ve done it' : '');
+}
+function doneBy(v, e) {
+  var h = had(v, e);
+  if (!h.length) return 'New to all ' + NUM[v.people.length] + ' of you';
+  if (h.length === v.people.length) return 'You’ve all done it';
+  return 'Done by ' + list(h.map(function (p) { return you(p); }));
+}
+function laps(l) { return l === '1' ? '1 lap' : /out/.test(l) ? 'out and back' : l + ' laps'; }
+function facts(e) { return [laps(e.laps), e.surface.toLowerCase(), e.station].filter(Boolean).join(', ').replace(/^o/, 'O'); }
+function find(v, n) { return v.events.filter(function (e) { return e.name === n; })[0]; }
+function link(n) { return '#event/' + encodeURIComponent(n); }
+function web(u) { return /^https:\/\//.test(u || '') ? esc(u) : ''; }
+function checkLine(v, n) {
+  var c = v.week.checks.filter(function (x) { return x.event === n; })[0];
+  return c ? 'It’s on. Checked by ' + esc(you(c.name)) + ', ' + esc(c.when) + '.' : 'Nobody has checked ' + day(v.week.date) + ' yet';
+}
+
+/* ---------- Screens ---------- */
+function saturday(v) {
+  var w = v.week, my = (w.votes.filter(function (x) { return x.name === me.name; })[0] || {}).choice;
+  var voters = function (c) { return w.votes.filter(function (x) { return x.choice === c; }).map(function (x) { return you(x.name, true); }).join(', '); };
+  if (w.closed && w.winner) {
+    var e = find(v, w.winner.name), out = voters('out');
+    return '<h1 class="big">' + (w.winner.surprise ? 'Surprise! It’s ' : 'We’re running ') + esc(w.winner.name) + '</h1>' +
+      '<p class="soft" style="margin-top:12px">' + day(w.date) + (w.winner.votes ? '' : '. Nobody voted, so the app chose') + '.</p>' +
+      (e ? '<div class="rule"><p>' + esc(fresh(v, e.name)) + '</p><p class="soft">' + esc(facts(e)) + '</p><p class="soft" style="margin-top:10px">' + checkLine(v, e.name) + '</p>' +
+      '<a class="pill" style="margin-top:18px" href="' + link(e.name) + '">See the details</a></div>' : '') +
+      (out ? '<p class="soft small" style="margin-top:18px">Can’t make it: ' + esc(out) + '</p>' : '');
+  }
+  var count = {}; w.votes.forEach(function (x) { if (x.choice !== 'out') count[x.choice] = (count[x.choice] || 0) + 1; });
+  var top = Math.max.apply(null, [0].concat(Object.keys(count).map(function (k) { return count[k]; })));
+  var lead = Object.keys(count).filter(function (k) { return count[k] === top; }).map(function (k) { return k === 'surprise' ? 'Surprise us' : k; });
+  var wait = v.people.filter(function (p) { return !w.votes.some(function (x) { return x.name === p; }); }).sort(function (a, b) { return (b === me.name) - (a === me.name); }).map(function (p) { return you(p); });
+  var status = (!lead.length ? 'No votes yet. ' : lead.length > 1 ? list(lead) + ' are level. ' : lead[0] + ' is ahead. ') + (!wait.length ? 'Everyone has voted.' : wait.length === v.people.length ? '' : 'Waiting for ' + list(wait) + '.');
+  var btn = function (c, label, cls) { return '<button class="pill ' + (cls || '') + '" data-vote="' + esc(c) + '" aria-pressed="' + (my === c) + '"' + (label === 'Vote' ? ' aria-label="Vote for ' + esc(c) + '"' : '') + '>' + (label === 'Vote' && my === c ? 'Voted' : label) + '</button>'; };
+  return '<h1 class="big">Where shall we run on Saturday?</h1><p class="soft" style="margin:12px 0 20px">' + day(w.date) + '. Vote by Friday, 6pm.</p>' +
+    w.picks.map(function (n) { var e = find(v, n); return e ? '<div class="pick"><div><a href="' + link(n) + '">' + esc(n) + '</a><p class="small">' + esc(fresh(v, n)) + '</p><p class="small soft">' + esc(facts(e)) + '</p></div><div>' + btn(n, 'Vote') + '<p class="who">' + esc(voters(n)) + '</p></div></div>' : ''; }).join('') +
+    '<div class="two" style="border-top:1px solid var(--line);padding-top:18px"><div>' + btn('surprise', 'Surprise us') + '<p class="who" style="text-align:center">' + esc(voters('surprise')) + '</p></div><div>' + btn('out', 'Can’t make it', 'no') + '<p class="who" style="text-align:center">' + esc(voters('out')) + '</p></div></div>' +
+    '<p class="soft small" style="margin:12px 0 18px" aria-live="polite">' + esc(status) + '</p><button class="pill" data-do="share">Share the poll</button>';
+}
+function eventPage(v, n) {
+  var e = find(v, n);
+  var back = '<a class="back" href="' + (ui.from || '#saturday') + '"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg>' + (ui.from === '#londone' ? 'LonDone' : 'Saturday') + '</a>';
+  if (!e) return back + '<h1 class="big">That event isn’t on the list</h1>';
+  var done = v.done[me.name].indexOf(n) >= 0, on = v.week.checks.some(function (c) { return c.event === n; });
+  var fact = function (t, d, cls) { return d ? '<div class="' + (cls || '') + '"><dt>' + t + '</dt><dd>' + d + '</dd></div>' : ''; };
+  var rev = web(e.review), vid = web(e.video);
+  return back + '<h1 class="name" style="margin-top:6px">' + esc(n) + '</h1><p class="soft" style="margin-top:6px">' + esc(doneBy(v, n)) + '</p>' +
+    '<dl>' + fact('Laps', esc(e.laps)) + fact('Surface', esc(e.surface)) + fact('Mud', esc(e.mud)) + fact('Shoes', esc(e.shoes)) +
+    fact('Nearest station', esc(e.station) + (e.metres ? ', ' + e.metres.toLocaleString('en-GB') + 'm' : '') + (e.metres >= 2000 ? '<span class="soft small" style="display:block">A long walk, so look for a bus</span>' : ''), 'wide') + '</dl>' +
+    '<section class="rule"><h2 style="font-size:22px;line-height:28px;font-weight:600">Is it on?</h2><p class="soft small" style="margin:2px 0 14px" aria-live="polite">' + checkLine(v, n) + '</p>' +
+    '<div class="two"><a class="pill" target="_blank" rel="noopener" href="https://www.parkrun.org.uk/cancellations/">Check parkrun</a><button class="pill" data-do="check" data-event="' + esc(n) + '" aria-pressed="' + on + '">It’s on</button></div></section>' +
+    (rev || vid ? '<div class="rule two" style="margin-top:18px;padding-top:8px;font-weight:600;text-align:center;line-height:44px">' + (rev ? '<a target="_blank" rel="noopener" href="' + rev + '">Ingo’s review</a>' : '') + (vid ? '<a target="_blank" rel="noopener" href="' + vid + '">Ingo’s video</a>' : '') + '</div>' : '') +
+    '<button class="pill solid" style="margin-top:22px" data-tick="' + esc(n) + '" aria-pressed="' + done + '">' + (done ? 'Done' : 'I’ve run this') + '</button>';
+}
+var TICK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
+function londone(v) {
+  var who = v.people.indexOf(ui.who) >= 0 ? ui.who : me.name, own = who === me.name;
+  var done = v.done[who] || [], has = function (e) { return done.indexOf(e.name) >= 0; }, all = v.events.length, n = v.events.filter(has).length;
+  var people = [me.name].concat(v.people.filter(function (p) { return p !== me.name; }));
+  var rows = v.events.filter(function (e) { return has(e) === (ui.show === 'done') || ui.touched.indexOf(e.name) >= 0; });
+  return '<div class="people" role="group" aria-label="Whose LonDone">' + people.map(function (p) { return '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(you(p, true)) + '</button>'; }).join('') + '</div>' +
+    '<h1 class="count"><b>' + n + '</b><span>' + (n === all ? 'LonDone!' : 'of ' + all) + '</span></h1>' +
+    '<div class="dots" role="img" aria-label="' + n + ' of ' + all + ' done">' + v.events.map(function (e) { return '<i' + (has(e) ? ' class="y"' : '') + '></i>'; }).join('') + '</div>' +
+    '<div class="tabs" role="group" aria-label="Show">' + [['todo', 'To do ' + (all - n)], ['done', 'Done ' + n]].map(function (t) { return '<button data-show="' + t[0] + '" aria-pressed="' + (ui.show === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    (rows.length ? rows.map(function (e) { return '<div class="row"><a href="' + link(e.name) + '">' + esc(e.name) + '</a><button class="tick" ' + (own ? 'data-tick="' + esc(e.name) + '"' : 'disabled') + ' aria-pressed="' + has(e) + '" aria-label="' + esc(e.name) + ' done"><span>' + TICK + '</span></button></div>'; }).join('') : '<p class="soft" style="padding:20px 0">' + (ui.show === 'done' ? 'Nothing ticked yet.' : 'Nothing left to run.') + '</p>') +
+    '<div class="foot"><p>Reviews, videos and course notes by <a target="_blank" rel="noopener" href="https://ingoruns.com/">IngoRuns</a>. Stations from John Harding’s parkrun Tube map. A private app, not run by or linked to parkrun.</p><button data-do="leave">Sign out</button></div>';
+}
+function welcome() {
+  if (!API) return '<h1 class="big">Nearly there</h1><p class="soft" style="margin-top:12px">Paste your Google web app address into config.js, then open the app again.</p>';
+  var err = ui.err ? '<p class="err" role="alert">' + esc(ui.err) + '</p>' : '', go = function (t) { return '<button class="pill solid" style="margin-top:20px"' + (ui.busy ? ' disabled' : '') + '>' + (ui.busy ? 'One moment…' : t) + '</button>'; };
+  if (ui.step === 'code') return '<h1 class="big">LonDone</h1><p class="soft" style="margin-top:12px">Every parkrun in London, together.</p><form data-form="code"><label for="code">Group code</label><input id="code" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" required value="' + esc(ui.code) + '">' + err + go('Continue') + '</form>';
+  if (ui.step === 'name') return '<h1 class="big">Who are you?</h1><div class="names">' + ui.people.map(function (p) { return '<button class="pill" data-name="' + esc(p.name) + '">' + esc(p.name) + '</button>'; }).join('') + '</div>' + err;
+  var has = (ui.people.filter(function (p) { return p.name === ui.name; })[0] || {}).hasPin;
+  return '<h1 class="big">Hello, ' + esc(ui.name) + '</h1><p class="soft" style="margin-top:12px">' + (has ? 'Enter your PIN.' : 'Choose a four-digit PIN. Don’t reuse your bank or phone PIN.') + '</p><form data-form="pin"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required>' + err + go('Sign in') + '</form><button class="pill" style="margin-top:12px" data-do="notme">That’s not me</button>';
+}
+function render() {
+  var act = document.activeElement, key = null, typed = null;
+  if (act && act !== document.body && $('app').contains(act)) {
+    ['data-vote', 'data-tick', 'data-who', 'data-show', 'data-do', 'id'].some(function (a) { if (act.hasAttribute(a)) { key = [a, act.getAttribute(a)]; return true; } });
+    if (act.tagName === 'INPUT') typed = act.value;
+  }
+  var hash = location.hash || '#saturday', html;
+  if (!me || !API) html = welcome();
+  else if (!S) html = '<p class="soft">Loading…</p>';
+  else {
+    var v = view();
+    if (hash.indexOf('#event/') === 0) { var n; try { n = decodeURIComponent(hash.slice(7)); } catch (e) { n = ''; } html = eventPage(v, n); }
+    else html = hash === '#londone' ? londone(v) : saturday(v);
+  }
+  $('app').innerHTML = html;
+  $('nav').hidden = !me || !API;
+  var tab = hash.indexOf('#event/') === 0 ? ui.from || '#saturday' : hash;
+  [].forEach.call($('nav').querySelectorAll('a'), function (a) { if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  if (key) {
+    var el = [].filter.call($('app').querySelectorAll('[' + key[0] + ']'), function (x) { return x.getAttribute(key[0]) === key[1]; })[0];
+    if (el) { if (typed !== null) el.value = typed; el.focus({ preventScroll: true }); }
+  }
+}
+function note(t) { $('note').textContent = t; clearTimeout(noteTimer); noteTimer = setTimeout(function () { $('note').textContent = ''; }, 5000); }
+function leave(why) {
+  me = null; S = null; ops = []; ['me', 'state', 'ops'].forEach(function (k) { store.set(k, null); });
+  ui.step = 'code'; ui.err = why || ''; ui.name = null; ui.who = null; location.hash = ''; render();
+}
+
+/* ---------- Taps ---------- */
+$('app').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b || b.disabled) return;
+  var d = b.dataset, on = b.getAttribute('aria-pressed') === 'true';
+  if (d.vote) change({ action: 'vote', choice: on ? null : d.vote });
+  else if (d.tick) { if (ui.touched.indexOf(d.tick) < 0) ui.touched.push(d.tick); change({ action: 'tick', event: d.tick, on: !on }); }
+  else if (d.who) { ui.who = d.who; ui.touched = []; render(); }
+  else if (d.show) { ui.show = d.show; ui.touched = []; render(); }
+  else if (d.name) { ui.name = d.name; ui.step = 'pin'; ui.err = ''; render(); $('pin').focus(); }
+  else if (d.do === 'check') change({ action: 'check', event: d.event, on: !on });
+  else if (d.do === 'notme') { ui.step = 'name'; ui.err = ''; render(); }
+  else if (d.do === 'leave') { if (!ops.length || confirm('Some ticks haven’t been saved yet. Sign out anyway?')) leave(); }
+  else if (d.do === 'share') share();
+});
+$('app').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  if (ui.busy) return;
+  var step = ev.target.dataset.form, fail = function (c) { ui.busy = false; ui.err = say(c); render(); };
+  if (step === 'code') {
+    ui.code = $('code').value.trim(); ui.busy = true; ui.err = ''; render();
+    call({ action: 'people', code: ui.code }).then(function (r) { ui.busy = false; ui.people = r.people; ui.step = 'name'; render(); }, fail);
+  } else {
+    var pin = $('pin').value; ui.busy = true; ui.err = ''; render();
+    call({ action: 'state', code: ui.code, name: ui.name, pin: pin }).then(function (r) {
+      ui.busy = false; me = { code: ui.code, name: ui.name, pin: pin }; store.set('me', me); keep(r); location.hash = '#saturday'; render();
+    }, fail);
+  }
+});
+function share() {
+  var v = view(), url = location.href.split('#')[0];
+  var text = 'Where shall we run on ' + day(v.week.date) + '? ' + v.week.picks.join(', ') + ' or a surprise. Vote by Friday, 6pm:';
+  if (navigator.share) navigator.share({ text: text, url: url }).catch(function () {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(function () { note('Copied. Paste it into your group chat.'); }, function () { note('Couldn’t copy it. Try again.'); });
+}
+function route() {
+  var hash = location.hash || '#saturday';
+  if (lastHash && lastHash !== hash) { scrolls[lastHash] = ui.y || 0; if (hash.indexOf('#event/') === 0 && lastHash.indexOf('#event/') !== 0) ui.from = lastHash; if (hash.indexOf('#event/') !== 0 && hash !== ui.from) ui.touched = []; }
+  var back = lastHash && lastHash.indexOf('#event/') === 0;
+  lastHash = hash; render(); window.scrollTo(0, back ? scrolls[hash] || 0 : 0);
+}
+window.addEventListener('scroll', function () { if ((location.hash || '#saturday') === lastHash) ui.y = window.scrollY; }, { passive: true });
+window.addEventListener('hashchange', route);
+window.addEventListener('online', refresh);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+setInterval(function () { if (!document.hidden && ops.length) flush(); }, 20000);
+route(); refresh();
+})();
+</script>
+</body>
+</html>
