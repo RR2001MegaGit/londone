@@ -75,6 +75,11 @@ input{width:100%;height:52px;padding:0 16px;border:1.5px solid var(--edge);borde
 .err{margin-top:14px;font-weight:600}
 #note{position:fixed;inset:auto 16px calc(env(safe-area-inset-bottom) + 76px);max-width:448px;margin:0 auto;background:var(--ink);color:var(--ground);border-radius:14px;padding:12px 16px;font-size:15px;line-height:21px}
 #note:empty{display:none}
+.links{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line);font-size:15px}
+.links a,.links span{line-height:52px}
+.set h2{font-size:22px;line-height:28px;font-weight:600}
+.set .pill{min-height:44px;padding:0 8px;font-size:15px;line-height:18px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .foot{margin-top:32px;font-size:14px;line-height:20px;color:var(--soft);font-weight:400}
 .foot button{border:0;background:none;padding:0;min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
 </style>
@@ -102,6 +107,8 @@ var SAY = {
   code: 'That group code isn’t right.', name: 'That name isn’t on the list.', pin: 'That PIN isn’t right.',
   locked: 'Too many wrong PINs. Try again in 15 minutes.', busy: 'The Sheet is busy. Try again.',
   closed: 'Voting has closed for this week.', changed: 'The picks have just changed. Have another look.',
+  full: 'Both extra places have gone this week.', already: 'That one’s already in the poll.', taken: 'It can’t be withdrawn now, as someone else has voted for it.',
+  action: 'The Sheet’s script needs updating to do that.',
   setup: 'The Sheet isn’t set up yet. Run setUp in the script first.', net: 'Can’t reach the Sheet. Check your signal.'
 };
 function say(code) { return SAY[code] || 'Something went wrong. Try again.'; }
@@ -143,7 +150,7 @@ function flush() {
   if (flushing || !ops.length || !me) return;
   flushing = true;
   var op = ops[0]; op.sent = true;
-  var body = mine({ action: op.action, event: op.event, on: op.on, choice: op.choice });
+  var body = mine({ action: op.action, event: op.event, on: op.on, choice: op.choice, key: op.key, value: op.value });
   call(body).then(function (r) {
     drop(op); if (me) keep(r); flushing = false; render(); flush();
   }, function (code) {
@@ -152,7 +159,7 @@ function flush() {
     if (!retry) drop(op);
     if (code === 'pin' || code === 'code' || code === 'name') { trouble(code); return; }
     if (retry) note('Not saved yet. The app will try again when it can.');
-    else { note(op.action === 'vote' && code === 'net' ? 'Your vote wasn’t saved. Try again.' : say(code)); if (code !== 'net') refresh(); }
+    else { note(code === 'net' ? 'That wasn’t saved. Try again.' : say(code)); if (code !== 'net') refresh(); }
     render();
   });
 }
@@ -165,6 +172,11 @@ function view() {
     var d = v.done[me.name], w = v.week;
     if (o.action === 'tick') { v.done[me.name] = d.filter(function (e) { return e !== o.event; }).concat(o.on ? [o.event] : []); }
     if (o.action === 'vote') { w.votes = w.votes.filter(function (x) { return x.name !== me.name; }).concat(o.choice ? [{ name: me.name, choice: o.choice }] : []); }
+    if (o.action === 'suggest') {
+      w.extras = (w.extras || []).filter(function (x) { return x.event !== o.event; }).concat(o.on ? [{ event: o.event, name: me.name }] : []);
+      w.votes = w.votes.filter(function (x) { return x.name !== me.name || (!o.on && x.choice !== o.event); }).concat(o.on ? [{ name: me.name, choice: o.event }] : []);
+    }
+    if (o.action === 'criteria' && v.criteria) { v.criteria[o.key] = o.value; v.criteria.by = me.name; v.choosing = true; }
     if (o.action === 'check') { w.checks = w.checks.filter(function (x) { return x.event !== o.event; }).concat(o.on ? [{ event: o.event, name: me.name, when: 'just now' }] : []); }
   });
   return v;
@@ -181,8 +193,10 @@ function fresh(v, e) {
   var h = had(v, e), n = v.people.length - h.length;
   if (!h.length) return 'New to all ' + NUM[n];
   if (!n) return 'You’ve all done it';
-  return 'New to ' + NUM[n] + (h.indexOf(me.name) >= 0 ? ', but you’ve done it' : '');
+  if (h.indexOf(me.name) < 0) return 'New to ' + NUM[n];
+  return h.length === 1 ? 'New to the other ' + NUM[n] : 'New to ' + NUM[n] + ', not you';
 }
+function away(e) { return e.km ? ', ' + e.km + 'km away' : ''; }
 function doneBy(v, e) {
   var h = had(v, e);
   if (!h.length) return 'New to all ' + NUM[v.people.length] + ' of you';
@@ -217,10 +231,45 @@ function saturday(v) {
   var wait = v.people.filter(function (p) { return !w.votes.some(function (x) { return x.name === p; }); }).sort(function (a, b) { return (b === me.name) - (a === me.name); }).map(function (p) { return you(p); });
   var status = (!lead.length ? 'No votes yet. ' : lead.length > 1 ? list(lead) + ' are level. ' : lead[0] + ' is ahead. ') + (!wait.length ? 'Everyone has voted.' : wait.length === v.people.length ? '' : 'Waiting for ' + list(wait) + '.');
   var btn = function (c, label, cls) { return '<button class="pill ' + (cls || '') + '" data-vote="' + esc(c) + '" aria-pressed="' + (my === c) + '"' + (label === 'Vote' ? ' aria-label="Vote for ' + esc(c) + '"' : '') + '>' + (label === 'Vote' && my === c ? 'Voted' : label) + '</button>'; };
+  var extras = w.extras || [], left = (w.places || 0) - extras.length;
+  var option = function (n, by) {
+    var e = find(v, n);
+    return e ? '<div class="pick"><div><a href="' + link(n) + '">' + esc(n) + '</a><p class="small">' + esc(fresh(v, n) + away(e)) + '</p><p class="small soft">' + esc(facts(e)) + '</p>' + (by ? '<p class="small soft">Added by ' + esc(you(by)) + '</p>' : '') + '</div><div>' + btn(n, 'Vote') + '<p class="who">' + esc(voters(n)) + '</p></div></div>' : '';
+  };
   return '<h1 class="big">Where shall we run on Saturday?</h1><p class="soft" style="margin:12px 0 20px">' + day(w.date) + '. Vote by Friday, 6pm.</p>' +
-    w.picks.map(function (n) { var e = find(v, n); return e ? '<div class="pick"><div><a href="' + link(n) + '">' + esc(n) + '</a><p class="small">' + esc(fresh(v, n)) + '</p><p class="small soft">' + esc(facts(e)) + '</p></div><div>' + btn(n, 'Vote') + '<p class="who">' + esc(voters(n)) + '</p></div></div>' : ''; }).join('') +
+    w.picks.map(function (n) { return option(n); }).join('') + extras.map(function (x) { return option(x.event, x.name); }).join('') +
+    (v.criteria ? '<div class="links"><a href="#why">Why these three?</a>' + (left > 0 ? '<a href="#londone">Add an event (' + left + ' left)</a>' : '<span class="soft">Both extras added</span>') + '</div>' : '') +
     '<div class="two" style="border-top:1px solid var(--line);padding-top:18px"><div>' + btn('surprise', 'Surprise us') + '<p class="who" style="text-align:center">' + esc(voters('surprise')) + '</p></div><div>' + btn('out', 'Can’t make it', 'no') + '<p class="who" style="text-align:center">' + esc(voters('out')) + '</p></div></div>' +
     '<p class="soft small" style="margin:12px 0 18px" aria-live="polite">' + esc(status) + '</p><button class="pill" data-do="share">Share the poll</button>';
+}
+function suggestion(v, n) {
+  var w = v.week, x = (w.extras || []).filter(function (y) { return y.event === n; })[0];
+  if (!v.criteria || w.closed) return '';
+  var say = function (t) { return '<p class="soft small" style="margin-top:18px;text-align:center">' + esc(t) + '</p>'; };
+  if (w.picks.indexOf(n) >= 0) return say('In the poll for ' + day(w.date));
+  if (x) {
+    if (x.name === me.name && !w.votes.some(function (y) { return y.choice === n && y.name !== me.name; })) return '<button class="pill" style="margin-top:22px" data-do="withdraw" data-event="' + esc(n) + '">Withdraw from the poll</button>';
+    return say('Added to the poll by ' + you(x.name));
+  }
+  if (w.extras.length >= w.places) return say('Both extra places in this week’s poll are taken');
+  return '<button class="pill" style="margin-top:22px" data-do="suggest" data-event="' + esc(n) + '">Suggest for Saturday</button>';
+}
+function why(v) {
+  var c = v.criteria, w = v.week;
+  if (!c) return saturday(v);
+  var group = function (title, key, opts, text) {
+    return '<section class="rule set"><h2>' + title + '</h2><p class="soft small" style="margin:2px 0 14px">' + text + '</p><div class="' + (opts.length === 3 ? 'three' : 'two') + '" role="group" aria-label="' + title + '">' +
+      opts.map(function (o) { return '<button class="pill" id="' + key + '-' + o[0] + '" data-key="' + key + '" data-value="' + o[0] + '" aria-pressed="' + (c[key] === o[0]) + '">' + o[1] + '</button>'; }).join('') + '</div></section>';
+  };
+  var most = Math.floor(v.people.length / 2) + 1;
+  var shown = w.locked ? v.next : { date: w.date, picks: w.picks };
+  return '<a class="back" href="#saturday"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg>Saturday</a>' +
+    '<h1 class="big" style="margin-top:6px">How we pick</h1><p class="soft" style="margin-top:12px">Any of you can change these, and they apply to everyone.' + (c.by ? ' Last changed by ' + esc(you(c.by)) + '.' : '') + '</p>' +
+    group('New to', 'isNew', [['most', 'Most of us'], ['all', 'All of us']], c.isNew === 'all' ? 'Only events none of us has run.' : 'At least ' + NUM[most] + ' of us haven’t run it. New to everyone is better still.') +
+    group('Distance', 'distance', [['near', 'Near Twickenham'], ['any', 'Anywhere']], c.distance === 'near' ? 'Nearer events come first.' : 'Distance doesn’t count.') +
+    group('Tarmac first', 'surface', [['winter', 'In winter'], ['always', 'All year'], ['any', 'Never']], c.surface === 'any' ? 'Surface doesn’t count.' : 'Then hard paths, then mixed. Grass and trails come last.') +
+    '<section class="rule"><p class="soft small">' + (w.locked ? 'This week’s picks are fixed. As things stand, ' + day(shown.date) + ' would be:' : 'Picks for ' + day(shown.date) + ', until the first vote:') + '</p><p aria-live="polite" style="font-size:18px;line-height:26px;font-weight:600;margin-top:4px">' + (v.choosing ? 'Choosing…' : esc(list(shown.picks))) + '</p>' +
+    '<p class="soft small" style="margin-top:14px">Events from the last two polls are rested. “Surprise us” ignores distance and surface.</p></section>';
 }
 function eventPage(v, n) {
   var e = find(v, n);
@@ -235,7 +284,8 @@ function eventPage(v, n) {
     '<section class="rule"><h2 style="font-size:22px;line-height:28px;font-weight:600">Is it on?</h2><p class="soft small" style="margin:2px 0 14px" aria-live="polite">' + checkLine(v, n) + '</p>' +
     '<div class="two"><a class="pill" target="_blank" rel="noopener" href="https://www.parkrun.org.uk/cancellations/">Check parkrun</a><button class="pill" data-do="check" data-event="' + esc(n) + '" aria-pressed="' + on + '">It’s on</button></div></section>' +
     (rev || vid ? '<div class="rule two" style="margin-top:18px;padding-top:8px;font-weight:600;text-align:center;line-height:44px">' + (rev ? '<a target="_blank" rel="noopener" href="' + rev + '">Ingo’s review</a>' : '') + (vid ? '<a target="_blank" rel="noopener" href="' + vid + '">Ingo’s video</a>' : '') + '</div>' : '') +
-    '<button class="pill solid" style="margin-top:22px" data-tick="' + esc(n) + '" aria-pressed="' + done + '">' + (done ? 'Done' : 'I’ve run this') + '</button>';
+    suggestion(v, n) +
+    '<button class="pill solid" style="margin-top:14px" data-tick="' + esc(n) + '" aria-pressed="' + done + '">' + (done ? 'Done' : 'I’ve run this') + '</button>';
 }
 var TICK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
 function londone(v) {
@@ -270,11 +320,11 @@ function render() {
   else {
     var v = view();
     if (hash.indexOf('#event/') === 0) { var n; try { n = decodeURIComponent(hash.slice(7)); } catch (e) { n = ''; } html = eventPage(v, n); }
-    else html = hash === '#londone' ? londone(v) : saturday(v);
+    else html = hash === '#londone' ? londone(v) : hash === '#why' ? why(v) : saturday(v);
   }
   $('app').innerHTML = html;
   $('nav').hidden = !me || !API;
-  var tab = hash.indexOf('#event/') === 0 ? ui.from || '#saturday' : hash;
+  var tab = hash.indexOf('#event/') === 0 ? ui.from || '#saturday' : hash === '#why' ? '#saturday' : hash;
   [].forEach.call($('nav').querySelectorAll('a'), function (a) { if (a.getAttribute('href') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (key) {
     var el = [].filter.call($('app').querySelectorAll('[' + key[0] + ']'), function (x) { return x.getAttribute(key[0]) === key[1]; })[0];
@@ -296,6 +346,9 @@ $('app').addEventListener('click', function (ev) {
   else if (d.who) { ui.who = d.who; ui.touched = []; render(); }
   else if (d.show) { ui.show = d.show; ui.touched = []; render(); }
   else if (d.name) { ui.name = d.name; ui.step = 'pin'; ui.err = ''; render(); $('pin').focus(); }
+  else if (d.key) { if (!on) change({ action: 'criteria', key: d.key, value: d.value }); }
+  else if (d.do === 'suggest') { change({ action: 'suggest', event: d.event, on: true }); location.hash = '#saturday'; note('Added, with your vote. You can still change your vote.'); }
+  else if (d.do === 'withdraw') change({ action: 'suggest', event: d.event, on: false });
   else if (d.do === 'check') change({ action: 'check', event: d.event, on: !on });
   else if (d.do === 'notme') { ui.step = 'name'; ui.err = ''; render(); }
   else if (d.do === 'leave') { if (!ops.length || confirm('Some ticks haven’t been saved yet. Sign out anyway?')) leave(); }
@@ -317,7 +370,7 @@ $('app').addEventListener('submit', function (ev) {
 });
 function share() {
   var v = view(), url = location.href.split('#')[0];
-  var text = 'Where shall we run on ' + day(v.week.date) + '? ' + v.week.picks.join(', ') + ' or a surprise. Vote by Friday, 6pm:';
+  var text = 'Where shall we run on ' + day(v.week.date) + '? ' + v.week.picks.concat((v.week.extras || []).map(function (x) { return x.event; })).join(', ') + ' or a surprise. Vote by Friday, 6pm:';
   if (navigator.share) navigator.share({ text: text, url: url }).catch(function () {});
   else if (navigator.clipboard) navigator.clipboard.writeText(text + ' ' + url).then(function () { note('Copied. Paste it into your group chat.'); }, function () { note('Couldn’t copy it. Try again.'); });
 }
