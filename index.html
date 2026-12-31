@@ -62,6 +62,7 @@ dd{font-size:22px;line-height:30px;font-weight:600}
 .tabs{display:flex;gap:24px;margin-top:18px;border-bottom:1px solid var(--line)}
 .tabs button{height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--soft);font-weight:600}
 .tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
+.tabs a{margin-left:auto;line-height:44px;font-weight:600}
 .row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .row a{flex:1;min-width:0;padding:16px 0;font-size:18px;text-decoration:none}
 .tick{flex:none;width:56px;height:56px;margin-right:-14px;border:0;background:transparent;display:grid;place-items:center;padding:0}
@@ -206,6 +207,8 @@ function doneBy(v, e) {
 function laps(l) { return l === '1' ? '1 lap' : /out/.test(l) ? 'out and back' : l + ' laps'; }
 function facts(e) { return [laps(e.laps), e.surface.toLowerCase(), e.station].filter(Boolean).join(', ').replace(/^o/, 'O'); }
 function find(v, n) { return v.events.filter(function (e) { return e.name === n; })[0]; }
+/* The group's own copy if there's a link in the Sheet, otherwise the map maker's page */
+function mapUrl(v) { return web(v.map) || 'https://teal.goaphrodite.co.uk/'; }
 function link(n) { return '#event/' + encodeURIComponent(n); }
 function web(u) { return /^https:\/\//.test(u || '') ? esc(u) : ''; }
 function checkLine(v, n) {
@@ -280,7 +283,7 @@ function eventPage(v, n) {
   var rev = web(e.review), vid = web(e.video);
   return back + '<h1 class="name" style="margin-top:6px">' + esc(n) + '</h1><p class="soft" style="margin-top:6px">' + esc(doneBy(v, n)) + '</p>' +
     '<dl>' + fact('Laps', esc(e.laps)) + fact('Surface', esc(e.surface)) + fact('Mud', esc(e.mud)) + fact('Shoes', esc(e.shoes)) +
-    fact('Nearest station', esc(e.station) + (e.metres ? ', ' + e.metres.toLocaleString('en-GB') + 'm' : '') + (e.metres >= 2000 ? '<span class="soft small" style="display:block">A long walk, so look for a bus</span>' : ''), 'wide') + '</dl>' +
+    fact('Nearest station', esc(e.station) + (e.metres ? ', ' + e.metres.toLocaleString('en-GB') + 'm' : '') + (e.metres >= 2000 ? '<span class="soft small" style="display:block">A long walk, so look for a bus</span>' : '') + '<a class="small" style="display:inline-block;line-height:44px;font-weight:600" target="_blank" rel="noopener" href="' + mapUrl(v) + '">See the Tube map</a>', 'wide') + '</dl>' +
     '<section class="rule"><h2 style="font-size:22px;line-height:28px;font-weight:600">Is it on?</h2><p class="soft small" style="margin:2px 0 14px" aria-live="polite">' + checkLine(v, n) + '</p>' +
     '<div class="two"><a class="pill" target="_blank" rel="noopener" href="https://www.parkrun.org.uk/cancellations/">Check parkrun</a><button class="pill" data-do="check" data-event="' + esc(n) + '" aria-pressed="' + on + '">It’s on</button></div></section>' +
     (rev || vid ? '<div class="rule two" style="margin-top:18px;padding-top:8px;font-weight:600;text-align:center;line-height:44px">' + (rev ? '<a target="_blank" rel="noopener" href="' + rev + '">Ingo’s review</a>' : '') + (vid ? '<a target="_blank" rel="noopener" href="' + vid + '">Ingo’s video</a>' : '') + '</div>' : '') +
@@ -296,7 +299,7 @@ function londone(v) {
   return '<div class="people" role="group" aria-label="Whose LonDone">' + people.map(function (p) { return '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(you(p, true)) + '</button>'; }).join('') + '</div>' +
     '<h1 class="count"><b>' + n + '</b><span>' + (n === all ? 'LonDone!' : 'of ' + all) + '</span></h1>' +
     '<div class="dots" role="img" aria-label="' + n + ' of ' + all + ' done">' + v.events.map(function (e) { return '<i' + (has(e) ? ' class="y"' : '') + '></i>'; }).join('') + '</div>' +
-    '<div class="tabs" role="group" aria-label="Show">' + [['todo', 'To do ' + (all - n)], ['done', 'Done ' + n]].map(function (t) { return '<button data-show="' + t[0] + '" aria-pressed="' + (ui.show === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+    '<div class="tabs" role="group" aria-label="Show">' + [['todo', 'To do ' + (all - n)], ['done', 'Done ' + n]].map(function (t) { return '<button data-show="' + t[0] + '" aria-pressed="' + (ui.show === t[0]) + '">' + t[1] + '</button>'; }).join('') + '<a target="_blank" rel="noopener" href="' + mapUrl(v) + '">Tube map</a></div>' +
     (rows.length ? rows.map(function (e) { return '<div class="row"><a href="' + link(e.name) + '">' + esc(e.name) + '</a><button class="tick" ' + (own ? 'data-tick="' + esc(e.name) + '"' : 'disabled') + ' aria-pressed="' + has(e) + '" aria-label="' + esc(e.name) + ' done"><span>' + TICK + '</span></button></div>'; }).join('') : '<p class="soft" style="padding:20px 0">' + (ui.show === 'done' ? 'Nothing ticked yet.' : 'Nothing left to run.') + '</p>') +
     '<div class="foot"><p>Reviews, videos and course notes by <a target="_blank" rel="noopener" href="https://ingoruns.com/">IngoRuns</a>. Stations from John Harding’s parkrun Tube map. A private app, not run by or linked to parkrun.</p><button data-do="leave">Sign out</button></div>';
 }
