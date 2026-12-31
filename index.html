@@ -53,13 +53,18 @@ dd{font-size:22px;line-height:30px;font-weight:600}
 .people{display:flex;justify-content:space-between;margin:0 -8px;flex-wrap:wrap}
 .people button{height:44px;padding:0 9px;border:0;border-radius:22px;background:transparent;color:var(--soft);font-size:15px;font-weight:600;white-space:nowrap}
 .people button[aria-pressed=true]{background:var(--ink);color:var(--ground)}
-.count{display:flex;align-items:baseline;gap:10px;margin-top:18px}
-.count b{font-size:88px;line-height:84px;letter-spacing:-.05em;margin-left:-5px}
+.count{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.count b{font-size:64px;line-height:60px;letter-spacing:-.05em;margin-left:-4px}
 .count span{font-size:24px;font-weight:500;color:var(--soft)}
-.dots{display:grid;grid-template-columns:repeat(13,1fr);gap:8px;margin-top:16px}
-.dots i{aspect-ratio:1;border-radius:50%;border:1.5px solid #CDBFCB}
+.dots{position:relative;margin:4px -16px 0;aspect-ratio:374/290;container-type:inline-size}
+.dots svg{position:absolute;inset:0;width:100%;height:100%}
+.dots i{position:absolute;width:4.813%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:1px solid var(--edge);background:var(--ground);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;font-size:10px;font-size:2.68cqw;line-height:1;letter-spacing:-.02em}
 .dots i.y{background:var(--yes);border-color:var(--yes)}
-.tabs{display:flex;gap:24px;margin-top:18px;border-bottom:1px solid var(--line)}
+.dots i.r{border:2.5px solid var(--ink)}
+.key{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:14px;line-height:20px;color:var(--soft);font-weight:400}
+.key i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--ink)}
+.num{display:inline-block;width:36px;font-size:16px;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:24px;margin-top:4px;border-bottom:1px solid var(--line)}
 .tabs button{height:44px;padding:0;border:0;border-bottom:3px solid transparent;background:transparent;color:var(--soft);font-weight:600}
 .tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .tabs a{margin-left:auto;line-height:44px;font-weight:600}
@@ -290,18 +295,34 @@ function eventPage(v, n) {
     suggestion(v, n) +
     '<button class="pill solid" style="margin-top:14px" data-tick="' + esc(n) + '" aria-pressed="' + done + '">' + (done ? 'Done' : 'I’ve run this') + '</button>';
 }
+/* The map. Place in this list = the event's number, then its position on a 374 by 290 drawing.
+   New events: add them at the end, so that the numbers never change. */
+var PLACES = [["Richmond Park",103.1,173.0],["Old Deer Park",91.2,156.4],["Osterley",72.4,147.9],["Gunnersbury",100.7,138.1],["Wormwood Scrubs",120.8,122.6],["Gladstone",124.3,94.6],["Sunny Hill",128.7,72.2],["Canons Park",97.7,58.9],["Harrow",78.1,81.3],["Northala Fields",65.0,108.2],["Southall",65.1,128.8],["Stockley Country",28.4,132.4],["Bedfont Lakes",30.2,175.7],["Hanworth",47.2,187.2],["Crane Park",62.9,174.3],["Bushy Park",75.5,202.0],["Kingston",92.4,190.4],["Wimbledon Common",122.6,181.4],["Fulham Palace",130.8,158.3],["Battersea",157.4,147.9],["Clapham Common",155.5,168.2],["Tooting",162.4,187.5],["Morden",134.3,214.3],["Roundshaw Downs",170.1,240.2],["Riddlesdown",184.9,261.9],["Lloyd",191.0,234.0],["South Norwood",196.0,214.0],["Bethlem Royal Hospital",214.8,222.1],["Bromley",234.7,216.9],["Orpington",274.6,229.0],["Hoblingwell",264.2,205.9],["Foots Cray Meadows",277.7,189.8],["Bexley",279.0,167.0],["Avery Hill",260.7,176.4],["Sutcliffe",240.9,171.2],["Charlton",242.9,150.8],["Thames Path",261.1,141.2],["Beckton",245.3,128.2],["Greenwich Peninsula",227.0,137.8],["Hilly Fields",215.9,158.0],["Catford",221.4,177.6],["Beckenham Place",222.1,198.1],["Crystal Palace",202.0,194.4],["Dulwich",186.0,181.7],["Brockwell",175.6,164.3],["Peckham Rye",196.4,164.2],["Burgess",185.9,146.6],["Southwark",205.4,140.2],["Mile End",210.8,120.4],["Hackney Marshes",212.3,98.1],["Highbury Fields",182.5,108.3],["Hampstead Heath",154.4,96.0],["Finsbury Park",176.8,88.7],["Lordship Recs",189.3,72.5],["Ally Pally",168.1,70.1],["Oak Hill",157.1,40.6],["Grovelands",177.4,43.7],["Pymmes",196.0,53.1],["Walthamstow",220.2,65.2],["Wanstead Flats",235.9,93.9],["Valentines",255.7,86.9],["Barking",261.8,106.5],["Ingrebourne Hill",314.9,119.8],["Harrow Lodge",311.1,99.6],["Raphael",309.1,77.1]];
+var LAND = 'M130.7 246.9L126.5 233.5L118.5 230.5L118.6 221.3L111.6 221.6L99.8 233.7L101.2 234.4L93.0 247.0L92.1 252.6L82.3 258.8L81.3 257.1L82.7 246.5L81.4 243.4L86.0 235.5L87.3 226.2L91.5 222.4L89.6 216.1L87.4 215.3L88.5 214.1L87.1 211.9L82.6 213.0L77.0 205.2L68.9 199.0L60.6 201.8L55.8 200.1L56.9 193.2L54.9 191.7L48.5 191.4L42.8 184.7L38.2 187.1L33.7 185.9L33.8 183.1L30.3 182.8L30.9 179.3L26.5 180.6L26.1 172.9L24.3 173.0L25.5 167.9L3.0 160.0L7.9 145.3L11.7 141.6L14.8 132.6L10.9 125.4L12.3 117.0L9.5 110.3L11.3 105.0L17.7 96.7L14.2 90.5L14.5 84.7L7.7 72.8L7.1 67.2L9.1 65.6L7.8 61.1L9.5 54.2L7.4 51.9L7.8 46.0L11.2 45.8L26.2 58.7L33.4 53.3L51.3 57.9L78.0 46.7L87.4 38.9L96.4 42.5L106.1 40.2L106.5 37.9L110.7 35.9L113.3 38.0L115.6 34.3L116.2 28.1L133.0 24.4L134.8 23.3L133.4 20.4L137.3 19.8L136.8 18.2L142.2 22.5L150.3 16.1L154.1 9.6L154.2 5.6L160.3 7.5L177.8 3.1L188.2 4.2L198.4 9.2L220.6 10.7L221.5 25.0L220.1 34.9L226.0 38.1L235.3 38.5L236.6 43.1L234.9 47.1L243.2 56.3L248.8 54.5L246.4 58.0L257.2 64.0L259.9 62.4L264.2 63.9L266.7 59.8L265.6 57.8L277.4 56.6L284.7 50.8L299.0 52.3L304.4 49.2L314.2 49.7L323.1 45.1L340.5 61.1L336.1 66.2L343.0 67.6L343.7 75.0L350.4 85.9L351.9 92.3L361.8 91.2L362.8 96.8L368.3 101.6L370.9 107.6L341.1 114.8L341.7 121.0L340.3 124.8L336.0 124.8L334.7 117.1L330.5 121.5L332.2 124.2L328.8 123.8L330.9 131.7L324.2 132.7L325.6 137.8L319.1 139.8L317.2 144.1L317.1 147.2L322.9 149.7L317.6 154.7L316.4 157.6L317.2 163.6L314.0 166.2L314.1 169.3L309.5 171.1L305.7 176.1L300.7 177.1L297.0 187.3L293.3 185.7L291.3 193.0L292.8 194.4L290.4 198.6L292.4 199.4L290.2 201.6L296.2 212.6L289.8 212.3L290.6 221.2L292.2 222.7L287.6 241.8L285.1 246.4L277.0 246.4L276.3 248.4L278.4 253.7L276.8 256.5L271.1 258.1L262.5 266.1L261.5 273.3L265.2 279.5L262.6 282.2L250.9 284.7L247.5 281.5L243.9 282.4L243.8 275.9L239.8 272.0L236.2 275.8L233.7 283.1L232.0 283.0L229.1 270.0L229.9 266.0L228.3 266.3L226.4 256.9L221.6 253.6L219.2 256.4L215.8 250.6L208.9 250.2L207.1 253.6L203.5 254.4L204.6 259.6L203.1 261.6L197.5 264.3L191.0 263.5L188.5 266.2L189.7 269.8L186.7 272.2L185.7 276.3L175.4 282.6L174.1 286.3L171.2 286.6L165.6 276.7L157.7 276.4L156.7 274.2L158.1 270.1L156.4 269.6L154.9 263.5L157.2 262.3L153.9 259.1L154.3 256.1L150.1 256.3L146.1 250.8L139.4 246.8L132.6 252.4L132.1 256.0L129.1 256.4L125.3 251.7L130.7 246.9Z';
+var THAMES = 'M55.0 201.4L65.9 198.9L76.4 205.2L83.8 212.2L91.0 199.6L84.9 185.6L83.3 175.8L92.1 173.7L91.5 167.2L87.3 163.6L86.4 159.0L93.4 150.6L100.1 146.4L104.0 148.8L107.8 156.1L112.1 157.7L115.6 155.0L117.3 147.6L120.5 144.9L123.6 144.6L126.4 147.3L127.3 154.2L130.8 159.1L136.2 162.0L141.2 162.5L145.7 160.1L147.9 153.0L149.9 150.6L159.9 148.1L165.6 148.6L169.1 147.0L171.4 143.4L172.8 133.2L175.5 130.8L183.4 130.7L199.3 136.1L205.7 131.7L209.2 131.4L212.4 133.6L212.3 141.0L213.5 144.7L216.7 147.5L220.0 148.1L223.0 147.2L224.9 145.2L225.2 143.3L223.2 136.6L224.1 134.1L225.7 132.8L228.7 133.4L232.8 138.4L236.3 140.1L254.3 139.6L258.8 137.8L265.1 129.6L272.6 129.2L281.3 126.4L299.4 133.3L301.7 136.5L304.1 145.5L306.5 147.8L310.7 148.4L317.1 147.2';
+function numbered(events) {
+  var at = {}, next = PLACES.length;
+  PLACES.forEach(function (p, i) { at[p[0]] = { n: i + 1, x: p[1], y: p[2] }; });
+  return events.map(function (e) { var p = at[e.name] || { n: ++next }; return Object.assign({}, e, { n: p.n, x: p.x, y: p.y }); }).sort(function (a, b) { return a.n - b.n; });
+}
+function map(events, has, ringed, label) {
+  return '<div class="dots" role="img" aria-label="' + esc(label) + '"><svg viewBox="0 0 374 290" fill="none" aria-hidden="true"><path d="' + LAND + '" fill="#F4ECEA" stroke="#D9CBD6" stroke-linejoin="round"/><path d="' + THAMES + '" stroke="#C9B8C7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    events.filter(function (e) { return e.x; }).map(function (e) { return '<i class="' + (has(e) ? 'y ' : '') + (ringed.indexOf(e.name) >= 0 ? 'r' : '') + '" style="left:' + (e.x / 374 * 100).toFixed(2) + '%;top:' + (e.y / 290 * 100).toFixed(2) + '%">' + e.n + '</i>'; }).join('') + '</div>';
+}
 var TICK = '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>';
 function londone(v) {
   var who = v.people.indexOf(ui.who) >= 0 ? ui.who : me.name, own = who === me.name;
-  var done = v.done[who] || [], has = function (e) { return done.indexOf(e.name) >= 0; }, all = v.events.length, n = v.events.filter(has).length;
+  var done = v.done[who] || [], has = function (e) { return done.indexOf(e.name) >= 0; }, events = numbered(v.events), all = events.length, n = events.filter(has).length;
+  var w = v.week, ringed = w.winner ? [w.winner.name] : w.picks.concat((w.extras || []).map(function (x) { return x.event; }));
   var people = [me.name].concat(v.people.filter(function (p) { return p !== me.name; }));
-  var rows = v.events.filter(function (e) { return has(e) === (ui.show === 'done') || ui.touched.indexOf(e.name) >= 0; });
+  var rows = events.filter(function (e) { return has(e) === (ui.show === 'done') || ui.touched.indexOf(e.name) >= 0; });
   return '<div class="people" role="group" aria-label="Whose LonDone">' + people.map(function (p) { return '<button data-who="' + esc(p) + '" aria-pressed="' + (p === who) + '">' + esc(you(p, true)) + '</button>'; }).join('') + '</div>' +
     '<h1 class="count"><b>' + n + '</b><span>' + (n === all ? 'LonDone!' : 'of ' + all) + '</span></h1>' +
-    '<div class="dots" role="img" aria-label="' + n + ' of ' + all + ' done">' + v.events.map(function (e) { return '<i' + (has(e) ? ' class="y"' : '') + '></i>'; }).join('') + '</div>' +
+    map(events, has, ringed, n + ' of ' + all + ' done, shown on a map of London') +
+    '<p class="key"><i aria-hidden="true"></i>' + (w.winner ? 'This Saturday’s run' : 'In this Saturday’s poll') + '</p>' +
     '<div class="tabs" role="group" aria-label="Show">' + [['todo', 'To do ' + (all - n)], ['done', 'Done ' + n]].map(function (t) { return '<button data-show="' + t[0] + '" aria-pressed="' + (ui.show === t[0]) + '">' + t[1] + '</button>'; }).join('') + '<a target="_blank" rel="noopener" href="' + mapUrl(v) + '">Tube map</a></div>' +
-    (rows.length ? rows.map(function (e) { return '<div class="row"><a href="' + link(e.name) + '">' + esc(e.name) + '</a><button class="tick" ' + (own ? 'data-tick="' + esc(e.name) + '"' : 'disabled') + ' aria-pressed="' + has(e) + '" aria-label="' + esc(e.name) + ' done"><span>' + TICK + '</span></button></div>'; }).join('') : '<p class="soft" style="padding:20px 0">' + (ui.show === 'done' ? 'Nothing ticked yet.' : 'Nothing left to run.') + '</p>') +
-    '<div class="foot"><p>Reviews, videos and course notes by <a target="_blank" rel="noopener" href="https://ingoruns.com/">IngoRuns</a>. Stations from John Harding’s parkrun Tube map. A private app, not run by or linked to parkrun.</p><button data-do="leave">Sign out</button></div>';
+    (rows.length ? rows.map(function (e) { return '<div class="row"><a href="' + link(e.name) + '"><span class="num">' + e.n + '</span>' + esc(e.name) + '</a><button class="tick" ' + (own ? 'data-tick="' + esc(e.name) + '"' : 'disabled') + ' aria-pressed="' + has(e) + '" aria-label="' + esc(e.name) + ' done"><span>' + TICK + '</span></button></div>'; }).join('') : '<p class="soft" style="padding:20px 0">' + (ui.show === 'done' ? 'Nothing ticked yet.' : 'Nothing left to run.') + '</p>') +
+    '<div class="foot"><p>Reviews, videos and course notes by <a target="_blank" rel="noopener" href="https://ingoruns.com/">IngoRuns</a>. Stations from John Harding’s parkrun Tube map. Map outline contains National Statistics and OS data © Crown copyright and database right. A private app, not run by or linked to parkrun.</p><button data-do="leave">Sign out</button></div>';
 }
 function welcome() {
   if (!API) return '<h1 class="big">Nearly there</h1><p class="soft" style="margin-top:12px">Paste your Google web app address into config.js, then open the app again.</p>';
